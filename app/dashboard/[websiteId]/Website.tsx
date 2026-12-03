@@ -52,6 +52,35 @@ export default function WebsiteAnalytics ({ websiteInfo, websiteVisitorsData }: 
    }, []);
    const [chartData, setChartData] = useState<any[]>(chartLast7Days(visitorsChartDataFormat))
 
+   // country statistics date threshold
+   const [countryStatsDateThreshold, setCountryStatsDateThreshold] = useState<number | undefined>(undefined);
+
+   function handleChangeCountryStatThreshold (string: string) {
+      const day = 24 * 60 * 60 * 1000;
+      const month = 30 * day;
+      if (string == "Today") {
+         const todaysDate = new Date(Date.now());
+         todaysDate.setHours(0);
+         todaysDate.setMinutes(0);
+         todaysDate.setSeconds(0);
+         setCountryStatsDateThreshold(todaysDate.getTime());
+      } else if (string == "Last 24 Hours") {
+         setCountryStatsDateThreshold(day);
+      } else if (string == "Last 7 days") {
+         setCountryStatsDateThreshold(7 * day);
+      } else if (string == "Last 30 Days") {
+         setCountryStatsDateThreshold(month);
+      } else if (string == "Last 2 Months") {
+         setCountryStatsDateThreshold(2 * month);
+      } else if (string == "Last 3 Months") {
+         setCountryStatsDateThreshold(3 * month);
+      } else if (string == "Last 6 Months") {
+         setCountryStatsDateThreshold(6 * month);
+      } else if (string == "Last Year") {
+         setCountryStatsDateThreshold(12 * month);
+      }
+   }
+
    const deleteWebsiteButton = async () => {
       const response = await deleteUserWebsite(websiteInfo.websiteId);
       if (response) {
@@ -106,9 +135,7 @@ export default function WebsiteAnalytics ({ websiteInfo, websiteVisitorsData }: 
       })
    }
 
-   const handleReload = () => {
-      router.refresh();
-   };
+   const handleReload = () => router.refresh();
 
    const getTotal = (data: any[]) => {
       return data.reduce((agg, item) => {
@@ -127,8 +154,6 @@ export default function WebsiteAnalytics ({ websiteInfo, websiteVisitorsData }: 
       "visits": 1,
       "_id": "69012723578cc5c4b886efe5"
    }
-
-   console.log(new URL(pageInfo.referrer).hostname)
    
    return (
       <div className="dashboard">
@@ -267,10 +292,18 @@ export default function WebsiteAnalytics ({ websiteInfo, websiteVisitorsData }: 
             <div className="horizontal-convertible gap-10">
                <Card padding="10px 20px">
                   <div className="text-s bold-600 pd-15">Country Statistics</div>
-                  <div className="text-xs">{WebsiteAnalyticsCalculator.countryStats(visitorsData).length} countries</div>
-                  <br />
+                  <div className="text-xs">{WebsiteAnalyticsCalculator.countryStats(visitorsData, countryStatsDateThreshold).length} countries</div>
+                  <div className="box full pd-1">
+                     <Selections
+                        selections={["Today", "Last 24 Hours", "Last 7 days", "Last 30 Days", "Last 2 Months", "Last 3 Months", "Last 6 Months", "Last Year"]}
+                        onSelect={handleChangeCountryStatThreshold}                     
+                     />
+                  </div>
                   <div className="list">
-                     {WebsiteAnalyticsCalculator.countryStats(visitorsData).map((countryStat, index) => {
+                     {WebsiteAnalyticsCalculator.countryStats(visitorsData, countryStatsDateThreshold)
+                        .sort((a,b) => parseFloat(b.percent) - parseFloat(a.percent))
+                        .slice(0,5)
+                        .map((countryStat, index) => {
                         return <ProgressBar key={index} size={parseFloat(countryStat.percent)}>
                            <CustomFlagIcon size={20} url={getCountryFlag(countryStat.flagCode?.toLowerCase())} />
                            {countryStat.country}
@@ -285,9 +318,13 @@ export default function WebsiteAnalytics ({ websiteInfo, websiteVisitorsData }: 
                <Card padding="10px 20px">
                   <div className="text-s bold-600 pd-15">Page Views</div>
                   <div className="list">
-                     {WebsiteAnalyticsCalculator.pageStats(visitorsData).sort((a,b) => parseFloat(b.percent) - parseFloat(a.percent)).map((pageStat, index) => {
-                        return <ProgressBar key={index} size={parseFloat(pageStat.percent)}>{pageStat.page}</ProgressBar>
-                     })}
+                     {WebsiteAnalyticsCalculator.pageStats(visitorsData)
+                        .sort((a,b) => parseFloat(b.percent) - parseFloat(a.percent))
+                        .slice(0, 10)
+                        .map((pageStat, index) => {
+                           return <ProgressBar key={index} size={parseFloat(pageStat.percent)}>{pageStat.page}</ProgressBar>
+                        }
+                     )}
                   </div>
                   <br />
                </Card>

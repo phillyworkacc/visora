@@ -112,9 +112,23 @@ export const WebsiteAnalyticsCalculator = {
       }
    },
 
-   countryStats: (visitorsData: VisitorData[]) => {
-      const availableCountries = [...new Set(visitorsData.map(visitor => visitor.location.country))]
-      const availableCountryCodes = [...new Set(visitorsData.map(visitor => visitor.location.countryCode))]
+   countryStats: (visitorsData: VisitorData[], dateThreshold?: number) => {
+      const availableCountries = [
+         ...new Set(
+            visitorsData
+               .filter(visitor => dateThreshold ? (visitor.sessions.filter(s => s.timestamp >= dateThreshold).length > 0) : true)
+               .map(visitor => visitor.location.country)
+               .filter(c => (!['',null,undefined].includes(c)))
+         )
+      ]
+      const availableCountryCodes = [
+         ...new Set(
+            visitorsData
+               .filter(visitor => dateThreshold ? (visitor.sessions.filter(s => s.timestamp >= dateThreshold).length > 0) : true)
+               .map(visitor => visitor.location.countryCode)
+               .filter(c => (!['',null,undefined].includes(c)))
+            )
+         ]
 
       return availableCountries.map((availableCountry, index) => {
          const filterDataLocation = visitorsData.filter(visitor => visitor.location.country == availableCountry);
@@ -127,12 +141,18 @@ export const WebsiteAnalyticsCalculator = {
       })
    },
 
-   utmSourceStats: (visitorsData: VisitorData[]) => {
+   utmSourceStats: (visitorsData: VisitorData[], dateThreshold?: number) => {
       const utmFromEachVisitor: string[] = []
 
       for (let i = 0; i < visitorsData.length; i++) {
          const visitor = visitorsData[i];
-         const availableUTMs = [...new Set(visitor.sessions.map(session => session.utmSource))]
+         const availableUTMs = [
+            ...new Set(
+               visitor.sessions
+               .filter(v => (dateThreshold ? (v.timestamp >= dateThreshold) : true))
+               .map(session => session.utmSource)
+            )
+         ]
          availableUTMs.forEach((availableUTM) => {
             utmFromEachVisitor.push(availableUTM);
          })
